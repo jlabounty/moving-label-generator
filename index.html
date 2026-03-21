@@ -49,10 +49,21 @@
 
       <!-- Contents -->
       <div class="field-group">
-        <label for="contents-input">Contents</label>
-        <input type="text" id="contents-input" list="contents-datalist"
-               placeholder="e.g. Books, Clothes&hellip;" autocomplete="off">
-        <datalist id="contents-datalist"></datalist>
+        <label>Contents</label>
+        <div class="contents-add-row">
+          <input type="text" id="contents-input" list="contents-datalist"
+                 placeholder="Add item&hellip;" autocomplete="off">
+          <button id="btn-add-content" class="btn-add">Add</button>
+          <datalist id="contents-datalist"></datalist>
+        </div>
+        <div class="contents-pills" id="contents-pills"></div>
+      </div>
+
+      <!-- QR Code -->
+      <div class="field-group">
+        <label for="qr-input">QR Code</label>
+        <input type="text" id="qr-input"
+               placeholder="URL or text (leave blank to omit)&hellip;" autocomplete="off">
       </div>
 
       <!-- Tags -->
@@ -78,6 +89,7 @@
 
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

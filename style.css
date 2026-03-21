@@ -316,5 +316,68 @@ input[type="text"]:focus {
   padding: 0 4px;
 }
 
+/* ── Contents add-row & pills ──────────────────────────────── */
+.contents-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.contents-add-row input {
+  flex: 1;
+  min-width: 0;
+}
+.btn-add {
+  flex-shrink: 0;
+  padding: 0 18px;
+  background: var(--text);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-add:active { opacity: 0.75; }
+
+.contents-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  min-height: 0;
+}
+.content-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  background: var(--bg);
+  font-size: 0.85rem;
+  color: var(--text);
+  max-width: 100%;
+}
+.content-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+}
+.pill-remove {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 2px;
+  -webkit-tap-highlight-color: transparent;
+}
+.pill-remove:hover { color: var(--text); }
+
 /* ── Utilities ─────────────────────────────────────────────── */
 .hidden { display: none !important; }
