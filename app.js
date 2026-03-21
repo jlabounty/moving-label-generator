@@ -403,6 +403,12 @@ function drawArcText(ctx, text, cx, cy, textRadius, centerAngle) {
     ctx.translate(cx, cy);
     // rotate(θ) + draw at (0, -r) places the character at clock position θ
     ctx.rotate(charAngle);
+    // White halo to cover the border behind the text
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(ch, 0, -textRadius);
+    // Black fill on top
     ctx.fillText(ch, 0, -textRadius);
     ctx.restore();
 
@@ -412,8 +418,8 @@ function drawArcText(ctx, text, cx, cy, textRadius, centerAngle) {
 
 /** Draw active tags as curved text at their fixed clock positions. */
 function drawCircleTags(ctx, R, D, activeTags) {
-  const fontSize   = Math.floor(D * 0.063);
-  const textRadius = R - 14;  // baseline just inside the border
+  const fontSize   = Math.floor(D * 0.088);  // larger for readability
+  const textRadius = R - 5;                  // straddle the border ring
 
   ctx.font      = `bold ${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#000000';
