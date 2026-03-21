@@ -329,52 +329,57 @@ function renderCircle(ctx, D) {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, D, D);
 
-  // ── Inner content stack ──────────────────────────────────
+  // ── Inner content ─────────────────────────────────────────
   const codeLen = code.length;
-
-  // Shrink code font when there's extra content to fit
-  const codeFontSize = hasExtra
-    ? (codeLen <= 2 ? Math.floor(D * 0.27) : codeLen <= 3 ? Math.floor(D * 0.22) : Math.floor(D * 0.18))
-    : (codeLen <= 2 ? Math.floor(D * 0.38) : codeLen <= 3 ? Math.floor(D * 0.30) : Math.floor(D * 0.24));
-
-  const abbrevFontSize  = Math.floor(D * (hasExtra ? 0.085 : 0.11));
-  const contentFontSize = Math.floor(D * 0.074);
-  const qrSize          = hasQR ? Math.floor(D * (hasContent ? 0.20 : 0.23)) : 0;
-  const GAP             = Math.floor(D * 0.032);
-
-  // Measure total stack height to center it
-  let stackH = codeFontSize * 0.8 + GAP + abbrevFontSize;
-  if (hasContent) stackH += GAP + contentFontSize;
-  if (hasQR)      stackH += GAP + qrSize;
-
-  let y = R - stackH / 2;
-
-  // Code
-  ctx.font = `900 ${codeFontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#000000';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(code, R, y + codeFontSize * 0.8);
-  y += codeFontSize * 0.8 + GAP;
 
-  // Room abbreviation
-  ctx.font = `bold ${abbrevFontSize}px Arial, sans-serif`;
-  ctx.fillText(room.abbrev, R, y + abbrevFontSize * 0.8);
-  y += abbrevFontSize + GAP;
-
-  // First content item
-  if (hasContent) {
-    ctx.font = `${contentFontSize}px Arial, sans-serif`;
-    const safeW = Math.floor(R * 1.3);
-    const line  = truncateText(ctx, state.contentsList[0], safeW);
-    ctx.fillText(line, R, y + contentFontSize * 0.8);
-    y += contentFontSize + GAP;
-  }
-
-  // QR code
   if (hasQR) {
+    // QR-dominant layout: large QR + small code label above it
+    // Max safe inner radius (inside arc tags): ~D*0.40
+    const qrSize      = Math.floor(D * 0.55);
+    const codeFontSize = Math.floor(D * 0.09);
+    const GAP          = Math.floor(D * 0.03);
+
+    const stackH = Math.floor(codeFontSize * 0.8) + GAP + qrSize;
+    let y = R - stackH / 2;
+
+    ctx.font = `bold ${codeFontSize}px Arial, sans-serif`;
+    ctx.fillText(code, R, y + codeFontSize * 0.8);
+    y += Math.floor(codeFontSize * 0.8) + GAP;
+
     const qrCanvas = generateQRCanvas(getEffectiveQrValue(), qrSize);
     if (qrCanvas) ctx.drawImage(qrCanvas, R - qrSize / 2, y);
+
+  } else {
+    // Standard layout: code + room abbrev + optional first content item
+    const codeFontSize = hasContent
+      ? (codeLen <= 2 ? Math.floor(D * 0.27) : codeLen <= 3 ? Math.floor(D * 0.22) : Math.floor(D * 0.18))
+      : (codeLen <= 2 ? Math.floor(D * 0.38) : codeLen <= 3 ? Math.floor(D * 0.30) : Math.floor(D * 0.24));
+
+    const abbrevFontSize  = Math.floor(D * (hasContent ? 0.085 : 0.11));
+    const contentFontSize = Math.floor(D * 0.074);
+    const GAP             = Math.floor(D * 0.032);
+
+    let stackH = codeFontSize * 0.8 + GAP + abbrevFontSize;
+    if (hasContent) stackH += GAP + contentFontSize;
+
+    let y = R - stackH / 2;
+
+    ctx.font = `900 ${codeFontSize}px Arial, sans-serif`;
+    ctx.fillText(code, R, y + codeFontSize * 0.8);
+    y += codeFontSize * 0.8 + GAP;
+
+    ctx.font = `bold ${abbrevFontSize}px Arial, sans-serif`;
+    ctx.fillText(room.abbrev, R, y + abbrevFontSize * 0.8);
+    y += abbrevFontSize + GAP;
+
+    if (hasContent) {
+      ctx.font = `${contentFontSize}px Arial, sans-serif`;
+      const line = truncateText(ctx, state.contentsList[0], Math.floor(R * 1.3));
+      ctx.fillText(line, R, y + contentFontSize * 0.8);
+    }
   }
 
   ctx.restore();
@@ -439,9 +444,11 @@ function drawArcText(ctx, text, cx, cy, textRadius, centerAngle) {
 /** Draw active tags as curved text at their fixed clock positions. */
 function drawCircleTags(ctx, R, D, activeTags) {
   const fontSize   = Math.floor(D * 0.088);
-  // Baseline sits just inside the circle; ascenders extend outward through the
-  // border ring. Drawing is unclipped so text straddles the border cleanly.
-  const textRadius = R - Math.floor(D * 0.048);
+  // At 3/9 o'clock, ascenders extend in the ±x direction from the circle center.
+  // They must stay within the canvas (D wide): R + textRadius + capHeight ≤ D.
+  // capHeight ≈ fontSize * 0.72. Adding a small margin keeps white halo in too.
+  const capHeight  = Math.ceil(fontSize * 0.72);
+  const textRadius = R - capHeight - Math.floor(D * 0.03); // safe within canvas
 
   ctx.font      = `bold ${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#000000';
