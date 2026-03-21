@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Box Label Maker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="app-header">
+    <h1>Box Label Maker</h1>
+    <div class="format-switcher" role="group" aria-label="Label format">
+      <button class="format-btn active" data-format="4x6">4&times;6</button>
+      <button class="format-btn" data-format="circle">1&Prime; Circle</button>
+    </div>
+  </header>
+
+  <div class="app-layout">
+
+    <section class="form-section card">
+
+      <!-- Room -->
+      <div class="field-group">
+        <label for="room-select">Room</label>
+        <select id="room-select"></select>
+        <div id="add-room-row" class="add-room-row hidden">
+          <div class="add-room-inputs">
+            <input type="text" id="new-room-name" placeholder="Room name (e.g. Nursery)" autocomplete="off">
+            <input type="text" id="new-room-abbrev" placeholder="Code (e.g. NR)" maxlength="4" autocomplete="off">
+          </div>
+          <div class="add-room-actions">
+            <button id="add-room-confirm" class="btn-secondary">Add Room</button>
+            <button id="add-room-cancel" class="btn-ghost">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Box counter -->
+      <div class="field-group">
+        <label>Box Code</label>
+        <div class="counter-row">
+          <button id="btn-decrement" class="counter-btn" aria-label="Previous box">&#8722;</button>
+          <div class="code-display" id="code-display" aria-live="polite">K1</div>
+          <button id="btn-increment" class="counter-btn" aria-label="Next box">+</button>
+        </div>
+        <p class="field-hint" id="counter-hint">Box 1 in Kitchen</p>
+      </div>
+
+      <!-- Contents -->
+      <div class="field-group">
+        <label for="contents-input">Contents</label>
+        <input type="text" id="contents-input" list="contents-datalist"
+               placeholder="e.g. Books, Clothes&hellip;" autocomplete="off">
+        <datalist id="contents-datalist"></datalist>
+      </div>
+
+      <!-- Tags -->
+      <div class="field-group" id="tags-field-group">
+        <label>Tags</label>
+        <div class="tags-grid" id="tags-grid"></div>
+      </div>
+
+    </section>
+
+    <section class="preview-section">
+      <div class="canvas-wrapper" id="canvas-wrapper">
+        <canvas id="label-canvas" aria-label="Label preview"></canvas>
+      </div>
+      <div class="action-buttons">
+        <button id="btn-download" class="btn-primary">Download PNG</button>
+        <button id="btn-share" class="btn-primary">Share</button>
+      </div>
+      <p class="share-note hidden" id="share-note">
+        Sharing not supported in this browser &mdash; use Download instead.
+      </p>
+    </section>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
