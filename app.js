@@ -56,6 +56,7 @@ const state = {
   counters:     {},
   contentsList: [],   // array of strings
   qrValue:      '',
+  autoQr:       false,
   tags:         new Set(),
 };
 
@@ -88,6 +89,8 @@ function loadState() {
     const qrValue = localStorage.getItem('mlg_qrValue');
     if (typeof qrValue === 'string') state.qrValue = qrValue;
 
+    state.autoQr = localStorage.getItem('mlg_autoQr') === 'true';
+
     const format = localStorage.getItem('mlg_format');
     if (format === '4x6' || format === 'circle') state.format = format;
   } catch (_) { /* ignore */ }
@@ -101,6 +104,7 @@ function saveState() {
     localStorage.setItem('mlg_lastTags',     JSON.stringify([...state.tags]));
     localStorage.setItem('mlg_contentsList', JSON.stringify(state.contentsList));
     localStorage.setItem('mlg_qrValue',      state.qrValue);
+    localStorage.setItem('mlg_autoQr',       state.autoQr);
     localStorage.setItem('mlg_format',       state.format);
   } catch (_) { /* ignore */ }
 }
@@ -124,6 +128,20 @@ function truncateText(ctx, text, maxWidth) {
   let t = text;
   while (t.length > 1 && ctx.measureText(t + '\u2026').width > maxWidth) t = t.slice(0, -1);
   return t + '\u2026';
+}
+
+/**
+ * Returns the effective QR value: explicit URL/text takes priority;
+ * if blank and autoQr is on, builds a string from box code + contents.
+ */
+function getEffectiveQrValue() {
+  if (state.qrValue.trim()) return state.qrValue.trim();
+  if (state.autoQr) {
+    const code     = getCode();
+    const contents = state.contentsList.join(', ');
+    return contents ? `${code}: ${contents}` : code;
+  }
+  return '';
 }
 
 /** Generate an offscreen canvas with a QR code using QRious. */
@@ -155,7 +173,7 @@ function render4x6(ctx, W, H) {
   const room       = getRoom();
   const code       = getCode();
   const activeTags = TAG_DEFS.filter(t => state.tags.has(t.key));
-  const hasQR      = !!state.qrValue.trim();
+  const hasQR      = !!getEffectiveQrValue();
 
   const PAD     = 38;
   const QR_SIZE = 180;
@@ -171,7 +189,7 @@ function render4x6(ctx, W, H) {
 
   // ── QR code (top-right corner) ────────────────────────────
   if (hasQR) {
-    const qrCanvas = generateQRCanvas(state.qrValue, QR_SIZE);
+    const qrCanvas = generateQRCanvas(getEffectiveQrValue(), QR_SIZE);
     if (qrCanvas) ctx.drawImage(qrCanvas, W - PAD - QR_SIZE, PAD);
   }
 
@@ -296,13 +314,13 @@ function renderCircle(ctx, D) {
   const room       = getRoom();
   const code       = getCode();
   const hasContent = state.contentsList.length > 0;
-  const hasQR      = !!state.qrValue.trim();
+  const hasQR      = !!getEffectiveQrValue();
   const activeTags = TAG_DEFS.filter(t => state.tags.has(t.key));
   const hasExtra   = hasContent || hasQR;
 
   ctx.save();
 
-  // Clip everything inside the circle
+  // Clip inner content to the circle
   ctx.beginPath();
   ctx.arc(R, R, R - 1, 0, Math.PI * 2);
   ctx.clip();
@@ -310,9 +328,6 @@ function renderCircle(ctx, D) {
   // Background
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, D, D);
-
-  // Arc tags along the outer ring
-  if (activeTags.length > 0) drawCircleTags(ctx, R, D, activeTags);
 
   // ── Inner content stack ──────────────────────────────────
   const codeLen = code.length;
@@ -358,18 +373,23 @@ function renderCircle(ctx, D) {
 
   // QR code
   if (hasQR) {
-    const qrCanvas = generateQRCanvas(state.qrValue, qrSize);
+    const qrCanvas = generateQRCanvas(getEffectiveQrValue(), qrSize);
     if (qrCanvas) ctx.drawImage(qrCanvas, R - qrSize / 2, y);
   }
 
   ctx.restore();
 
-  // Border drawn on top (not clipped)
+  // Border
   ctx.beginPath();
   ctx.arc(R, R, R - 4, 0, Math.PI * 2);
   ctx.lineWidth = 7;
   ctx.strokeStyle = '#000000';
   ctx.stroke();
+
+  // Arc tags drawn AFTER restore + border so they sit on top of the border ring.
+  // Not clipped — text straddles the border and may extend slightly beyond the
+  // canvas circle edge, which is fine (the sticker die-cut handles it).
+  if (activeTags.length > 0) drawCircleTags(ctx, R, D, activeTags);
 }
 
 // ── Arc text helpers ──────────────────────────────────────────
@@ -418,8 +438,10 @@ function drawArcText(ctx, text, cx, cy, textRadius, centerAngle) {
 
 /** Draw active tags as curved text at their fixed clock positions. */
 function drawCircleTags(ctx, R, D, activeTags) {
-  const fontSize   = Math.floor(D * 0.088);  // larger for readability
-  const textRadius = R - 5;                  // straddle the border ring
+  const fontSize   = Math.floor(D * 0.088);
+  // Baseline sits just inside the circle; ascenders extend outward through the
+  // border ring. Drawing is unclipped so text straddles the border cleanly.
+  const textRadius = R - Math.floor(D * 0.048);
 
   ctx.font      = `bold ${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#000000';
@@ -578,6 +600,12 @@ function onQrChange(e) {
   renderLabel();
 }
 
+function onAutoQrChange(e) {
+  state.autoQr = e.target.checked;
+  saveState();
+  renderLabel();
+}
+
 function onTagToggle(key) {
   if (state.tags.has(key)) state.tags.delete(key);
   else                      state.tags.add(key);
@@ -689,6 +717,9 @@ function init() {
   });
 
   document.getElementById('qr-input').addEventListener('input', onQrChange);
+  const autoQrCb = document.getElementById('auto-qr-checkbox');
+  autoQrCb.checked = state.autoQr;
+  autoQrCb.addEventListener('change', onAutoQrChange);
 
   document.getElementById('btn-download').addEventListener('click', onDownload);
   document.getElementById('btn-share').addEventListener('click', onShare);
