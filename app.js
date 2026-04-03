@@ -310,22 +310,25 @@ function drawHRule(ctx, x1, x2, y, weight) {
 // ── 1″ circle label ───────────────────────────────────────────
 
 function renderCircle(ctx, D) {
-  const R          = D / 2;
+  const R    = D / 2;           // canvas centre
+  const INSET = Math.floor(D * 0.07); // safe bleed margin — keeps content clear of sticker edge
+  const Re   = R - INSET;       // effective drawing radius
+  const De   = Re * 2;          // effective diameter (used for font-size scaling)
+
   const room       = getRoom();
   const code       = getCode();
   const hasContent = state.contentsList.length > 0;
   const hasQR      = !!getEffectiveQrValue();
   const activeTags = TAG_DEFS.filter(t => state.tags.has(t.key));
-  const hasExtra   = hasContent || hasQR;
 
   ctx.save();
 
-  // Clip inner content to the circle
+  // Clip inner content to the effective circle
   ctx.beginPath();
-  ctx.arc(R, R, R - 1, 0, Math.PI * 2);
+  ctx.arc(R, R, Re - 1, 0, Math.PI * 2);
   ctx.clip();
 
-  // Background
+  // Background (fill full canvas so bleed area is white too)
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, D, D);
 
@@ -336,11 +339,10 @@ function renderCircle(ctx, D) {
   ctx.textBaseline = 'alphabetic';
 
   if (hasQR) {
-    // QR-dominant layout: large QR + small code label above it
-    // Max safe inner radius (inside arc tags): ~D*0.40
-    const qrSize      = Math.floor(D * 0.55);
-    const codeFontSize = Math.floor(D * 0.09);
-    const GAP          = Math.floor(D * 0.03);
+    // QR-dominant: large QR + small code label above
+    const qrSize       = Math.floor(De * 0.55);
+    const codeFontSize = Math.floor(De * 0.09);
+    const GAP          = Math.floor(De * 0.03);
 
     const stackH = Math.floor(codeFontSize * 0.8) + GAP + qrSize;
     let y = R - stackH / 2;
@@ -353,14 +355,14 @@ function renderCircle(ctx, D) {
     if (qrCanvas) ctx.drawImage(qrCanvas, R - qrSize / 2, y);
 
   } else {
-    // Standard layout: code + room abbrev + optional first content item
+    // Standard: code + room abbrev + optional first content item
     const codeFontSize = hasContent
-      ? (codeLen <= 2 ? Math.floor(D * 0.27) : codeLen <= 3 ? Math.floor(D * 0.22) : Math.floor(D * 0.18))
-      : (codeLen <= 2 ? Math.floor(D * 0.38) : codeLen <= 3 ? Math.floor(D * 0.30) : Math.floor(D * 0.24));
+      ? (codeLen <= 2 ? Math.floor(De * 0.27) : codeLen <= 3 ? Math.floor(De * 0.22) : Math.floor(De * 0.18))
+      : (codeLen <= 2 ? Math.floor(De * 0.38) : codeLen <= 3 ? Math.floor(De * 0.30) : Math.floor(De * 0.24));
 
-    const abbrevFontSize  = Math.floor(D * (hasContent ? 0.085 : 0.11));
-    const contentFontSize = Math.floor(D * 0.074);
-    const GAP             = Math.floor(D * 0.032);
+    const abbrevFontSize  = Math.floor(De * (hasContent ? 0.085 : 0.11));
+    const contentFontSize = Math.floor(De * 0.074);
+    const GAP             = Math.floor(De * 0.032);
 
     let stackH = codeFontSize * 0.8 + GAP + abbrevFontSize;
     if (hasContent) stackH += GAP + contentFontSize;
@@ -377,24 +379,22 @@ function renderCircle(ctx, D) {
 
     if (hasContent) {
       ctx.font = `${contentFontSize}px Arial, sans-serif`;
-      const line = truncateText(ctx, state.contentsList[0], Math.floor(R * 1.3));
+      const line = truncateText(ctx, state.contentsList[0], Math.floor(Re * 1.3));
       ctx.fillText(line, R, y + contentFontSize * 0.8);
     }
   }
 
   ctx.restore();
 
-  // Border
+  // Border — drawn at effective radius, on top of clipped content
   ctx.beginPath();
-  ctx.arc(R, R, R - 4, 0, Math.PI * 2);
+  ctx.arc(R, R, Re - 4, 0, Math.PI * 2);
   ctx.lineWidth = 7;
   ctx.strokeStyle = '#000000';
   ctx.stroke();
 
-  // Arc tags drawn AFTER restore + border so they sit on top of the border ring.
-  // Not clipped — text straddles the border and may extend slightly beyond the
-  // canvas circle edge, which is fine (the sticker die-cut handles it).
-  if (activeTags.length > 0) drawCircleTags(ctx, R, D, activeTags);
+  // Arc tags on top of border ring (unclipped, uses Re/De for positioning)
+  if (activeTags.length > 0) drawCircleTags(ctx, R, Re, De, activeTags);
 }
 
 // ── Arc text helpers ──────────────────────────────────────────
@@ -441,14 +441,16 @@ function drawArcText(ctx, text, cx, cy, textRadius, centerAngle) {
   }
 }
 
-/** Draw active tags as curved text at their fixed clock positions. */
-function drawCircleTags(ctx, R, D, activeTags) {
-  const fontSize   = Math.floor(D * 0.088);
-  // At 3/9 o'clock, ascenders extend in the ±x direction from the circle center.
-  // They must stay within the canvas (D wide): R + textRadius + capHeight ≤ D.
-  // capHeight ≈ fontSize * 0.72. Adding a small margin keeps white halo in too.
+/**
+ * Draw active tags as curved text at fixed clock positions.
+ * cx/cy = canvas centre (= original R), Re = effective circle radius, De = sizing diameter.
+ */
+function drawCircleTags(ctx, cx, Re, De, activeTags) {
+  const fontSize  = Math.floor(De * 0.088);
+  // textRadius: baseline must sit close enough that ascenders (capHeight outward)
+  // stay within the canvas. Cap height ≈ fontSize * 0.72.
   const capHeight  = Math.ceil(fontSize * 0.72);
-  const textRadius = R - capHeight - Math.floor(D * 0.03); // safe within canvas
+  const textRadius = Re - capHeight - Math.floor(De * 0.03);
 
   ctx.font      = `bold ${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#000000';
@@ -456,7 +458,7 @@ function drawCircleTags(ctx, R, D, activeTags) {
   for (const tag of activeTags) {
     const angle = TAG_CLOCK_ANGLES[tag.key];
     if (angle === undefined) continue;
-    drawArcText(ctx, tag.label, R, R, textRadius, angle);
+    drawArcText(ctx, tag.label, cx, cx, textRadius, angle);
   }
 }
 
