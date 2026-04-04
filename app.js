@@ -351,8 +351,36 @@ function renderCircle(ctx, D) {
     ctx.fillText(code, R, y + codeFontSize * 0.8);
     y += Math.floor(codeFontSize * 0.8) + GAP;
 
+    const qrTopY  = y;
     const qrCanvas = generateQRCanvas(getEffectiveQrValue(), qrSize);
-    if (qrCanvas) ctx.drawImage(qrCanvas, R - qrSize / 2, y);
+    if (qrCanvas) ctx.drawImage(qrCanvas, R - qrSize / 2, qrTopY);
+
+    // Side content items in the crescent spaces left and right of the QR
+    const sideAvailW   = Re - qrSize / 2;
+    const sideFontSize = Math.max(8, Math.floor(sideAvailW * 0.68));
+    const qrCenterY    = qrTopY + qrSize / 2;
+    ctx.font = `bold ${sideFontSize}px Arial, sans-serif`;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle    = '#000000';
+    const maxTextLen = Math.floor(qrSize * 0.85);
+
+    if (state.contentsList.length > 0) {
+      const leftX = R - qrSize / 2 - sideAvailW / 2;
+      ctx.save();
+      ctx.translate(leftX, qrCenterY);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(truncateText(ctx, state.contentsList[0], maxTextLen), 0, 0);
+      ctx.restore();
+    }
+    if (state.contentsList.length > 1) {
+      const rightX = R + qrSize / 2 + sideAvailW / 2;
+      ctx.save();
+      ctx.translate(rightX, qrCenterY);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillText(truncateText(ctx, state.contentsList[1], maxTextLen), 0, 0);
+      ctx.restore();
+    }
 
   } else {
     // Standard: code + room abbrev + optional first content item
