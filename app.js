@@ -356,14 +356,28 @@ function renderCircle(ctx, D) {
     if (qrCanvas) ctx.drawImage(qrCanvas, R - qrSize / 2, qrTopY);
 
     // Side content items in the crescent spaces left and right of the QR
-    const sideAvailW   = Re - qrSize / 2;
-    const sideFontSize = Math.max(8, Math.floor(sideAvailW * 0.68));
-    const qrCenterY    = qrTopY + qrSize / 2;
+    const sideAvailW = Re - qrSize / 2;
+    const qrCenterY  = qrTopY + qrSize / 2;
+
+    // Font height must fit within the crescent width (leave a small margin)
+    const sideFontSize = Math.max(8, Math.floor(sideAvailW * 0.62));
+
+    // Max text length: constrained by the circle chord at leftX/rightX,
+    // offset from the circle centre to qrCenterY (not symmetric).
+    const sideDx        = R - (R - qrSize / 2 - sideAvailW / 2);  // = qrSize/2 + sideAvailW/2
+    const sideHalfChord = Math.sqrt(Math.max(0, (Re - 3) ** 2 - sideDx * sideDx));
+    // qrCenterY may not sit at R — use the tighter of up/down extents, then cap at qrSize
+    const halfExtent = Math.min(
+      qrCenterY - (R - sideHalfChord),   // distance to top circle boundary
+      (R + sideHalfChord) - qrCenterY    // distance to bottom circle boundary
+    );
+    // Also keep text within the QR vertical span so it won't collide with the code label above
+    const maxTextLen = Math.floor(Math.min(halfExtent * 2, qrSize) * 0.84);
+
     ctx.font = `bold ${sideFontSize}px Arial, sans-serif`;
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle    = '#000000';
-    const maxTextLen = Math.floor(qrSize * 0.85);
 
     if (state.contentsList.length > 0) {
       const leftX = R - qrSize / 2 - sideAvailW / 2;
@@ -441,7 +455,8 @@ function drawArcText(ctx, text, cx, cy, textRadius, centerAngle) {
   ctx.textBaseline = 'alphabetic';
 
   const chars = text.split('');
-  const KERN  = 0.4; // extra px between characters
+  // Letter spacing proportional to font size (~8% of cap width keeps arc text readable)
+  const KERN  = Math.max(1, ctx.measureText('M').width * 0.08);
 
   const totalWidth = chars.reduce((sum, ch) => sum + ctx.measureText(ch).width + KERN, 0) - KERN;
   const angularSpan = totalWidth / textRadius;
